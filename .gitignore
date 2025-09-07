@@ -1,0 +1,5 @@
+# Ignorar o arquivo de variáveis de ambiente (nosso cofre)
+.env
+
+# Ignorar a pasta de pacotes instalados (a "caixa de ferramentas")
+node_modules/
