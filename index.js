@@ -4,7 +4,7 @@ const cors = require('cors');
 const db = require('./db');
 
 const app = express();
-const PORT = 3001; // Você pode usar 3001 ou 8888, apenas seja consistente
+const PORT = 3001; // Lembre-se de usar a porta correta
 
 app.use(cors());
 app.use(express.json());
@@ -14,9 +14,9 @@ app.get('/', (req, res) => {
   res.send('API da Skyrats está no ar!');
 });
 
-// --- ROTAS DA API PARA COMPONENTES (CRUD + Contador de Voo) ---
+// --- ROTAS DE COMPONENTES ---
 
-// ROTA 1: Listar todos os componentes (READ)
+// Listar todos os componentes (READ)
 app.get('/api/componentes', async (req, res) => {
   try {
     const result = await db.query('SELECT * FROM componentes ORDER BY id ASC');
@@ -27,7 +27,7 @@ app.get('/api/componentes', async (req, res) => {
   }
 });
 
-// ROTA 2: Adicionar um novo componente (CREATE)
+// Adicionar um novo componente (CREATE)
 app.post('/api/componentes', async (req, res) => {
   try {
     const { nome, tipo, modelo, condicao, horas_de_voo } = req.body;
@@ -45,7 +45,7 @@ app.post('/api/componentes', async (req, res) => {
   }
 });
 
-// ROTA 3: Atualizar a condição de um componente (UPDATE)
+// Atualizar a condição de um componente (UPDATE)
 app.put('/api/componentes/:id', async (req, res) => {
   try {
     const { id } = req.params; 
@@ -67,7 +67,7 @@ app.put('/api/componentes/:id', async (req, res) => {
   }
 });
 
-// ROTA 4: Deletar um componente (DELETE)
+// Deletar um componente (DELETE)
 app.delete('/api/componentes/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -82,7 +82,7 @@ app.delete('/api/componentes/:id', async (req, res) => {
   }
 });
 
-// ROTA 5: Incrementar o contador de voos de um componente
+// Incrementar o contador de voos de um componente
 app.post('/api/componentes/:id/voo', async (req, res) => {
   try {
     const { id } = req.params;
@@ -99,6 +99,46 @@ app.post('/api/componentes/:id/voo', async (req, res) => {
     res.status(500).json({ error: 'Erro interno do servidor' });
   }
 });
+
+
+// --- ROTAS PARA LOGS DE EVENTOS ---
+
+// Adicionar um novo log de evento para um componente
+app.post('/api/logs_eventos', async (req, res) => {
+  try {
+    const { componente_id, observacoes } = req.body;
+
+    if (!componente_id || !observacoes) {
+      return res.status(400).json({ error: 'ID do componente e observações são obrigatórios.' });
+    }
+
+    const newLog = await db.query(
+      'INSERT INTO logs_de_eventos (componente_id, observacoes) VALUES ($1, $2) RETURNING *',
+      [componente_id, observacoes]
+    );
+    
+    res.status(201).json(newLog.rows[0]);
+
+  } catch (error) {
+    console.error('Erro ao adicionar log de evento:', error);
+    res.status(500).json({ error: 'Erro interno do servidor' });
+  }
+});
+
+// Listar todos os logs de evento de um componente específico
+app.get('/api/componentes/:id/logs_eventos', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const logs = await db.query('SELECT * FROM logs_de_eventos WHERE componente_id = $1 ORDER BY data_evento DESC', [id]);
+    
+    res.status(200).json(logs.rows);
+
+  } catch (error) {
+    console.error('Erro ao buscar logs de eventos:', error);
+    res.status(500).json({ error: 'Erro ao buscar logs de eventos' });
+  }
+});
+
 
 app.listen(PORT, () => {
   console.log(`🚀 Servidor rodando na porta ${PORT}`);
